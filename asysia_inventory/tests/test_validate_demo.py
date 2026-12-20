@@ -2,7 +2,6 @@ from contextlib import redirect_stdout
 from datetime import date
 from io import StringIO
 from unittest import TestCase
-from unittest.mock import patch
 
 from asysia_inventory.tests import test_services, validate_demo
 
@@ -11,12 +10,12 @@ class DemoTests(TestCase):
 	def test_read_only_run(self):
 		test_services.ServiceTests.setUp(self)
 		output = StringIO()
-		with patch.multiple(validate_demo, COMPANY="C", START=date(2025, 1, 1), END=date(2025, 1, 2)):
-			with redirect_stdout(output):
-				validate_demo.run()
+		with redirect_stdout(output):
+			validate_demo.run(company="C", start=date(2025, 1, 1), end=date(2025, 1, 2))
 		report = output.getvalue()
 		self.assertIn("discrepancies none", report)
-		self.assertIn("REVIEW", report)
+		self.assertIn("PASS", report)
+		self.assertIn("Reference comparison omitted", report)
 		self.assertIn("Net consumption 4.00", report)
 		self.assertIn("peak RSS", report)
 
@@ -36,9 +35,8 @@ class DemoTests(TestCase):
 	def test_later_posting_is_separate(self):
 		test_services.ServiceTests.setUp(self)
 		output = StringIO()
-		with patch.multiple(validate_demo, COMPANY="C", START=date(2024, 12, 30), END=date(2024, 12, 31)):
-			with redirect_stdout(output):
-				validate_demo.run()
+		with redirect_stdout(output):
+			validate_demo.run(company="C", start=date(2024, 12, 30), end=date(2024, 12, 31))
 		report = output.getvalue()
 		self.assertIn("later postings 1", report)
 		self.assertIn("closing 10.00 | subsequent signed change -4.00", report)
@@ -60,15 +58,21 @@ class DemoTests(TestCase):
 		test_services.ServiceTests.setUp(self)
 		ref = dict(items=1, positions=1, entries=2, days=2, warehouses=1, closing=10, gross=0)
 		ref.update({"transfer in": 0, "transfer out": 0})
-		with patch.multiple(validate_demo, COMPANY="C", START=date(2024, 12, 30),
-							END=date(2024, 12, 31), REFERENCE=ref):
-			for voucher, status in (("Purchase Receipt", "PASS"), ("Stock Reconciliation", "REVIEW")):
-				self.db.execute("UPDATE `tabStock Ledger Entry` SET voucher_type=? WHERE name='1'", (voucher,))
-				output = StringIO()
-				with redirect_stdout(output):
-					validate_demo.run()
-				self.assertIn("discrepancies none", output.getvalue())
-				self.assertIn(status, output.getvalue().splitlines())
+		for voucher, status in (("Purchase Receipt", "PASS"), ("Stock Reconciliation", "REVIEW")):
+			self.db.execute("UPDATE `tabStock Ledger Entry` SET voucher_type=? WHERE name='1'", (voucher,))
+			output = StringIO()
+			with redirect_stdout(output):
+				validate_demo.run(company="C", start=date(2024, 12, 30), end=date(2024, 12, 31), reference=ref)
+			self.assertIn("discrepancies none", output.getvalue())
+			self.assertIn(status, output.getvalue().splitlines())
+
+	def test_rejects_invalid_scope_and_references(self):
+		with self.assertRaises(ValueError):
+			validate_demo.run(company=" ", start=date(2025, 1, 1), end=date(2025, 1, 1))
+		with self.assertRaises(ValueError):
+			validate_demo.run(company="C", start=date(2025, 1, 2), end=date(2025, 1, 1))
+		with self.assertRaises(ValueError):
+			validate_demo.run(company="C", start=date(2025, 1, 1), end=date(2025, 1, 1), reference={"site": 1})
 
 	def test_integer_validation_rejects_split_fractional_units(self):
 		common = dict(eligible=True, company="C", stock_uom="pcs", target_qty=2, must_be_whole_number=True)

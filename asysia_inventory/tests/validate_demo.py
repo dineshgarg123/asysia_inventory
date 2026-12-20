@@ -12,13 +12,6 @@ from asysia_inventory.analytics.history import day
 from asysia_inventory.services.openings import openings
 from asysia_inventory.services.validation_data import ledger
 
-COMPANY = "ASYSIA Demo Manufacturing"
-START, END = date(2026, 6, 1), date(2026, 11, 28)
-REFERENCE = {
-	"items": 200, "positions": 1175, "entries": 16462, "days": 181, "warehouses": 6,
-	"closing": 119966763.78, "gross": 62672837.19, "transfer out": 7682291.13, "transfer in": 7682291.13,
-}
-
 
 def key(row):
 	return row["item_code"], row["warehouse"]
@@ -79,7 +72,7 @@ def flow(r):
 	return "adjustment"
 
 
-def evidence(raw, bins, audit, start, end):
+def evidence(raw, bins, audit, company, start, end):
 	prior, close, latest = {}, {}, {}
 	events = defaultdict(list)
 	later = []
@@ -119,7 +112,7 @@ def evidence(raw, bins, audit, start, end):
 		p = dict(bins.get(k, {}))
 		if not p:
 			audit.check("missing master context", k, False, True)
-			p = dict(company=COMPANY, item_code=k[0], warehouse=k[1], stock_uom=r["stock_uom"],
+			p = dict(company=company, item_code=k[0], warehouse=k[1], stock_uom=r["stock_uom"],
 					 item_disabled=True)
 		p.update(actual_qty=r["qty_after_transaction"], stock_value=r["stock_value"],
 				 valuation_rate=r["valuation_rate"], reserved_qty=0, reserved_stock=0,
@@ -311,7 +304,7 @@ def issue_groups(rows):
 	return groups
 
 
-def references(events, snapshot, positions, dates, audit):
+def references(events, snapshot, positions, dates, audit, reference):
 	rows = [r for group in events.values() for r in group]
 	flows, pairs = defaultdict(list), defaultdict(list)
 	for r in rows:
@@ -333,13 +326,16 @@ def references(events, snapshot, positions, dates, audit):
 		"transfer out": -out if out is not None else None, "transfer in": total(flows["transfer in"]),
 	}
 	differences = 0
-	print("Reference comparison | observed | reference | difference")
-	for field, ref in REFERENCE.items():
-		v = actual[field]
-		diff = None if v is None else v - ref
-		mismatch = diff is None or abs(diff) > .01
-		differences += mismatch
-		print(f" {'!' if mismatch else ' '} {field:13} {fmt(v):>16} {fmt(ref):>16} {fmt(diff):>16}")
+	if reference:
+		print("Reference comparison | observed | reference | difference")
+		for field, ref in reference.items():
+			v = actual[field]
+			diff = None if v is None else v - ref
+			mismatch = diff is None or abs(diff) > .01
+			differences += mismatch
+			print(f" {'!' if mismatch else ' '} {field:13} {fmt(v):>16} {fmt(ref):>16} {fmt(diff):>16}")
+	else:
+		print("Reference comparison omitted; supply expected values to compare an external snapshot.")
 	print(f"Net consumption {fmt(total(h['net_value'] for h in hist))} | returns {fmt(total(flows['return']))}"
 		  f" | first/last posting {min((day(r['posting_date']) for r in rows), default=None)}"
 		  f" / {max((day(r['posting_date']) for r in rows), default=None)}")
@@ -387,32 +383,51 @@ def summarize(result):
 		print(f"  Buy {m['item_code']} {m['qty']:.4g} {m['stock_uom']} for {m['warehouse']}")
 
 
-def run():
-	"""Fixed demo reference window. All data access is through SELECT queries."""
+def run(company, start, end, reference=None):
+	"""Audit a company and inclusive window using only SELECT queries."""
+	if not isinstance(company, str) or not company.strip():
+		raise ValueError("company must be a non-empty company name")
+	if isinstance(start, str):
+		start = date.fromisoformat(start)
+	if isinstance(end, str):
+		end = date.fromisoformat(end)
+	if not isinstance(start, date) or not isinstance(end, date) or start > end:
+		raise ValueError("start and end must be valid dates with start no later than end")
+	if reference is None:
+		reference = {}
+	if not isinstance(reference, dict):
+		raise TypeError("reference must be a mapping of metric names to expected values")
+	valid_reference_fields = {"items", "positions", "entries", "days", "warehouses", "closing", "gross",
+						  "transfer out", "transfer in"}
+	unknown = set(reference) - valid_reference_fields
+	if unknown:
+		raise ValueError(f"unsupported reference metrics: {', '.join(sorted(unknown))}")
+	if any(not isinstance(value, (int, float)) or not isfinite(value) for value in reference.values()):
+		raise ValueError("reference values must be finite numbers")
 	from asysia_inventory.services.inventory_data import get_current_inventory, get_stock_movements
 	from asysia_inventory.services.planning import reservations
 
 	started = perf_counter()
 	initial_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 	audit, policy = Audit(), Policy()
-	dates = [START + timedelta(days=i) for i in range((END - START).days + 1)]
-	print(f"{COMPANY} | {START} through {END} | historical SLE snapshot")
+	dates = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+	print(f"{company} | {start} through {end} | historical SLE snapshot")
 	print("Current item settings, no historical reservations or scheduled receipts assumed.")
-	live = get_current_inventory(COMPANY)
+	live = get_current_inventory(company)
 	bins = {key(r): r for r in live}
-	audit.check("unique Bins", COMPANY, len(bins), len(live))
-	hard = reservations(COMPANY)
+	audit.check("unique Bins", company, len(bins), len(live))
+	hard = reservations(company)
 	for k in sorted(bins.keys() | hard.keys()):
 		audit.check("live SRE vs Bin", k, bins.get(k, {}).get("reserved_stock"), fsum(hard.get(k, {}).values()))
 		if k in bins:
 			audit.check("UOM metadata", k, bins[k]["must_be_whole_number"] is not None, True)
 	print("Live positions with outstanding reservations", len(hard))
-	balances = openings(COMPANY, START)
-	movements = get_stock_movements(COMPANY, START, END)
-	raw = ledger(COMPANY)
+	balances = openings(company, start)
+	movements = get_stock_movements(company, start, end)
+	raw = ledger(company)
 	loaded = perf_counter()
-	prior, events, snapshot = evidence(raw, bins, audit, START, END)
-	audit.check("opening row count", COMPANY, len(balances), len(prior))
+	prior, events, snapshot = evidence(raw, bins, audit, company, start, end)
+	audit.check("opening row count", company, len(balances), len(prior))
 	opening_keys = {key(r) for r in balances}
 	for k in sorted(opening_keys ^ prior.keys()):
 		audit.check("opening position", k, k in opening_keys, k in prior)
@@ -421,10 +436,10 @@ def run():
 	for name in sorted(expected_ids.keys() | got_ids.keys()):
 		audit.check("extracted SLE count", name, got_ids[name], expected_ids[name])
 	before = perf_counter()
-	result = analyze(START, END, snapshot, balances, movements, policy=policy)
+	result = analyze(start, end, snapshot, balances, movements, policy=policy)
 	after = perf_counter()
 	positions = {key(p): p for p in result["positions"]}
-	audit.check("engine positions", COMPANY, len(positions), len(snapshot))
+	audit.check("engine positions", company, len(positions), len(snapshot))
 	costs = {}
 	for source in snapshot:
 		k = key(source)
@@ -436,7 +451,7 @@ def run():
 		check_metrics(audit, p, source, dates, demand, net, avg, policy)
 	check_abc(audit, positions, costs, policy)
 	check_plans(audit, result, positions)
-	differences = references(events, snapshot, positions, dates, audit)
+	differences = references(events, snapshot, positions, dates, audit, reference)
 	missing = Counter()
 	for p in positions.values():
 		h = p["history"]

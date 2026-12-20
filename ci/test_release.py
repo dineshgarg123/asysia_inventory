@@ -4,6 +4,8 @@ import ast
 import os
 import re
 import runpy
+import tarfile
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -33,7 +35,7 @@ class ReleaseTests(unittest.TestCase):
 	@patch.dict(os.environ, {"ASYSIA_ISOLATED": "fresh-install"})
 	def test_fixture_refuses_unrelated_targets(self):
 		for owner, field, value in (
-			(self.site.local, "site", "development.localhost"), (self.site.conf, "db_host", "localhost"),
+			(self.site.local, "site", "existing-site.localhost"), (self.site.conf, "db_host", "localhost"),
 			(self.site.conf, "db_name", "another"), (self.site.session, "user", "Guest"),
 			(self.site, "__version__", "17.0.0-dev"),
 		):
@@ -144,6 +146,14 @@ class ReleaseTests(unittest.TestCase):
 	def test_pypika_test_dependency_uses_python_314_wheel(self):
 		requirements = (ROOT / "ci/test-requirements.txt").read_text().splitlines()
 		self.assertIn("PyPika==0.51.1", requirements)
+
+	def test_public_archive_uses_wheel_compatible_timestamps(self):
+		exporter = runpy.run_path(str(ROOT / "ci/export_release.py"))
+		with tempfile.TemporaryDirectory() as temp_dir:
+			output = Path(temp_dir) / "release.tar.gz"
+			exporter["create"](output)
+			with tarfile.open(output, "r:gz") as archive:
+				self.assertTrue(all(member.mtime >= 315532800 for member in archive.getmembers()))
 
 	def test_ci_isolation(self):
 		compose = (ROOT / "ci/docker/compose.yaml").read_text()

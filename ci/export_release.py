@@ -19,6 +19,7 @@ TOP_LEVEL = {
 }
 EXCLUDED = {"AGENTS.md", "docs/release-review.md", "marketplace/policy-review.md"}
 SOURCE_SUFFIXES = {".py", ".json", ".js", ".cjs", ".css", ".html", ".md", ".svg", ".yaml", ".yml", ".sh", ".toml", ".txt"}
+ARCHIVE_MTIME = 315532800  # 1980-01-01; ZIP-based wheel builders reject earlier source mtimes.
 
 
 def public_files():
@@ -60,10 +61,10 @@ def create(output: Path):
 					info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
 					info.uid = info.gid = 0
 					info.uname = info.gname = ""
-					info.mtime = 0
+					info.mtime = ARCHIVE_MTIME
 					archive.addfile(info, io.BytesIO(data))
 				info = tarfile.TarInfo("asysia_inventory-1.0.0/MANIFEST.txt")
-				info.size, info.mode, info.mtime = len(manifest), 0o644, 0
+				info.size, info.mode, info.mtime = len(manifest), 0o644, ARCHIVE_MTIME
 				archive.addfile(info, io.BytesIO(manifest))
 	digest = hashlib.sha256(output.read_bytes()).hexdigest()
 	output.with_suffix(output.suffix + ".sha256").write_text(f"{digest}  {output.name}\n")

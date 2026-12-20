@@ -8,7 +8,7 @@ Find stock that can move between warehouses, see what still needs purchasing and
 
 ## Release status
 
-**1.0.0 · Release candidate prepared, not published.** ERPNext v15 and v16 clean installation and isolated acceptance have passed, including restricted-user checks, real receipt and reservation scenarios, transfer conservation and repeat migration. The existing v17 development site passed Phase 4A and 4B diagnostics before this packaging revision. Its historical audit completed 1,160,158 checks with zero discrepancies on one demonstration dataset. See [version evidence](COMPATIBILITY.md#acceptance-evidence).
+**1.0.0 · Release candidate prepared, not published.** ERPNext v15 and v16 clean installation and isolated acceptance have passed, including restricted-user checks, receipt and reservation scenarios, transfer conservation and repeat migration. ERPNext v17 remains experimental and is not included in the stable compatibility claim. See [version evidence](COMPATIBILITY.md#acceptance-evidence).
 
 | Target | Current evidence |
 | --- | --- |
@@ -28,7 +28,12 @@ Find stock that can move between warehouses, see what still needs purchasing and
 
 Use an existing Bench with matching Frappe and ERPNext majors and MariaDB. Python 3.11 is the application floor. The selected framework may require a newer runtime. No extra analytics libraries, API credentials or separate frontend service are required.
 
-Follow the [installation guide](COMPATIBILITY.md) for runtime versions, backup, clean installation, upgrades and rollback. Before publication use a complete reviewed source snapshot. No public repository or release URL is assumed.
+Follow the [installation guide](COMPATIBILITY.md) for runtime versions, backup, clean installation, upgrades and rollback. The public source repository is [github.com/dineshgarg123/asysia_inventory](https://github.com/dineshgarg123/asysia_inventory). After the v1.0.0 release tag is published, install it with the following commands:
+
+```bash
+bench get-app --branch v1.0.0 https://github.com/dineshgarg123/asysia_inventory
+bench --site "$SITE" install-app asysia_inventory
+```
 
 After installation, run the read-only schema check from the bench root.
 

@@ -46,20 +46,20 @@ Live planning sums positive outstanding submitted Stock Reservation Entries by i
 
 Run from the application root with `python3 -m unittest discover -v`. The in-memory SQLite fixture adapts parameter syntax and mocks Frappe. It cannot verify MariaDB or live posting semantics.
 
-Inside the development Frappe container run
+Run these read-only checks from a compatible Frappe bench. Replace the placeholders with a permitted site and company.
 
 ```bash
-cd /workspace/development/frappe-work/frappe-bench
-(cd apps/asysia_inventory && ../../env/bin/python -m unittest discover -v)
-bench --site development.localhost execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"ASYSIA Demo Manufacturing","days":181}'
+bench --site "$SITE" execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"Your Company","days":181}'
 ```
 
 The read-only check compares known final ledger quantities and values to Bins and checks donor and shortage totals. Investigate unknown balances separately. Compare sample openings and daily closes against ERPNext Stock Balance and Stock Ledger, review movement mappings against source vouchers, and confirm scheduled receipts against open purchase orders before relying on recommendations.
 
 
-Run the fixed June 1 through November 28, 2026 demo audit from the bench directory with
-`bench --site development.localhost execute asysia_inventory.tests.validate_demo.run`.
-It compares current Bin and reservation balances separately from the historical analysis. The historical scenario uses current warehouse rules, UOM and item settings without backdating reservations or incoming orders. Inspect opening sources, the Z sparsity count, and ADI / CV² distributions. Missing historical balances still require review.
+Run the read-only ledger audit with an explicit company and inclusive date window. You may optionally provide a `reference` mapping of metric names to numeric expected values; without it, the audit reports ledger reconciliation and analytics checks without comparing against an external snapshot. It compares current Bin and reservation balances separately from historical analysis. The historical scenario uses current warehouse rules, UOM and item settings without backdating reservations or incoming orders. Inspect opening sources, the Z sparsity count, and ADI / CV² distributions. Missing historical balances still require review.
+
+```bash
+bench --site "$SITE" execute asysia_inventory.tests.validate_demo.run --kwargs '{"company":"Your Company","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}'
+```
 
 ## Demand periods and advisory strategies
 

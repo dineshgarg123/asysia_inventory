@@ -78,17 +78,15 @@ The diagnostic checks common DocType metadata and physical columns, branch-speci
 bench --site "$SITE" execute asysia_inventory.tests.site_check.verify --kwargs "$(env/bin/python -c 'import json,sys; print(json.dumps(dict(company=sys.argv[1], days=181)))' "$COMPANY")"
 ```
 
-For the existing ASYSIA demo only, run the following from the development container.
+For a read-only site check, provide your site and company names. These checks do not modify ERPNext records.
 
 ```bash
-cd /workspace/development/frappe-work/frappe-bench
-bench --site development.localhost execute asysia_inventory.services.compatibility.check_site
-bench --site development.localhost execute asysia_inventory.tests.validate_demo.run
-bench --site development.localhost execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"ASYSIA Demo Manufacturing","days":181}'
-bench --site development.localhost execute asysia_inventory.tests.site_check.procurement --kwargs '{"company":"ASYSIA Demo Manufacturing","start":"2026-06-01","end":"2026-11-28"}'
+bench --site "$SITE" execute asysia_inventory.services.compatibility.check_site
+bench --site "$SITE" execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"Your Company","days":181}'
+bench --site "$SITE" execute asysia_inventory.tests.site_check.procurement --kwargs '{"company":"Your Company","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}'
 ```
 
-Compare all nine historical references and inspect REVIEW warnings. The rolling current check uses today's balances. It can report missing closing evidence if the window or dataset lacks ledger history. Procurement totals depend on filters, permissions, calculation date and policy. Never force them to match a different snapshot.
+Inspect REVIEW warnings and compare any supplied historical references. The rolling current check uses today's balances. It can report missing closing evidence if the window or dataset lacks ledger history. Procurement totals depend on filters, permissions, calculation date and policy. Never force them to match a different snapshot.
 
 ## Version-specific acceptance
 

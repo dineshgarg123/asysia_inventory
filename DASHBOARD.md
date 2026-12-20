@@ -1,18 +1,17 @@
 # ASYSIA Advanced Inventory Analysis
 
-The native Desk Page is **ASYSIA Advanced Inventory Analysis**. Its route is `asysia-inventory`. Search for the title in Desk or use [the development URL](http://development.localhost:8000/desk/asysia-inventory). Use the existing Desk origin if your port or protocol differs.
+The native Desk Page is **ASYSIA Advanced Inventory Analysis**. Its route is `asysia-inventory`. Search for the title in Desk or open `https://<your-site>/desk/asysia-inventory` using your site's configured origin.
 
 ## Initial deployment with the Page and settings schema
 
 Run inside the Frappe container with the updated application already mounted and installed. Use your normal backup procedure before changing the schema. Migration syncs the Page, Single settings DocType and child table and may run other pending site patches. The application adds no data patch.
 
 ```bash
-cd /workspace/development/frappe-work/frappe-bench
-bench --site development.localhost list-apps
-bench --site development.localhost migrate
+bench --site "$SITE" list-apps
+bench --site "$SITE" migrate
 bench build --app asysia_inventory
-bench --site development.localhost clear-cache
-bench --site development.localhost execute asysia_inventory.tests.validate_demo.run
+bench --site "$SITE" clear-cache
+bench --site "$SITE" execute asysia_inventory.tests.validate_demo.run --kwargs '{"company":"Your Company","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}'
 ```
 
 The standard Page loads its adjacent JS and CSS through Desk. There is no new npm dependency or separate frontend server. A development server with automatic reload should pick up the Python changes. If the running process has retained old Python modules, stop its existing foreground development process and run `bench start` from the bench directory. Avoid starting a second bench on the same ports. Hard reload Desk after deployment.
@@ -56,7 +55,7 @@ The default window is 180 inclusive days through site today. Refresh after chang
 
 ## Browser verification
 
-1. Use an authorized session, select ASYSIA Demo Manufacturing, June 1 through November 28, 2026, leave other filters blank and refresh. Confirm Historical simulation, 1,175 positions, 200 items in ABC and inventory value 119,966,763.78. With default settings and unchanged full access, compare 104 transfer lines and 150 purchases against the previously validated run. Check the separate console validator for the nine ledger reference figures.
+1. Use an authorized session, select a permitted company and analysis window, leave other filters blank and refresh. Confirm the historical-analysis label, totals and warnings are consistent with that site's authorized data. Compare transfer and residual purchase recommendations against the site's read-only validation results.
 2. Select a chart category and a matrix cell. Confirm the table filter and counts. Use each tab, search, numeric sort and page controls. Verify CSV includes all matching rows and no other categories. Check Network for one dashboard request per refresh, no analytics requests during table interactions, and reauthorization on export.
 3. Test an exact item group, item and single warehouse. Confirm transfer sources cannot escape the selection. End the period today and confirm the planning banner, timestamps, warnings, scheduled supply and reservation treatment. Check empty results, reversed dates and a future date.
 4. Use existing restricted test accounts in separate browser sessions. Confirm denied companies and warehouses cannot be selected through a direct POST. Check hidden items and donors are absent from ABC, totals, details and exports. Confirm accounts without export permission cannot request exporting=1. Confirm Guest and unrelated roles cannot retrieve analysis and nonadministrators cannot save settings. Do not change production permissions for testing.
@@ -83,10 +82,10 @@ See [Compatibility and installation](COMPATIBILITY.md) for version-specific path
 This revision changes Python, Page JS, CSS and documentation. It adds no DocTypes, fields or patches. After updating the mounted application source, use the existing Frappe container. The standard Page serves its files through Desk. No schema migration or new asset bundle is needed for these changes. Reload the development Python process if automatic reload is disabled, then hard-refresh the browser.
 
 ```bash
-cd /workspace/development/frappe-work/frappe-bench
+cd /path/to/frappe-bench
 (cd apps/asysia_inventory && ../../env/bin/python -B -m unittest discover -v && node asysia_inventory/tests/dashboard.test.cjs)
-bench --site development.localhost clear-cache
-bench --site development.localhost execute asysia_inventory.tests.validate_demo.run
+bench --site "$SITE" clear-cache
+bench --site "$SITE" execute asysia_inventory.tests.validate_demo.run --kwargs '{"company":"Your Company","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}'
 ```
 
 An older installation missing the Page or settings schema needs the full deployment procedure above. Use the [README](README.md) for a new installation.
@@ -117,7 +116,7 @@ The API additionally accepts `period` with values `daily`, `weekly` or `monthly`
 
 ### Phase 3 acceptance
 
-- With daily selected, compare all nine references using the console validator. Separately compare the June 1 through November 28, 2026 browser snapshot under full access and unchanged defaults. Expected inventory is USD 119,966,763.78, excess USD 87,370,140.40, 104 transfers and 150 residual purchase lines. Compare the 1,160,158 prior checks and approximately 3.4 seconds as a previous observation, not a performance guarantee.
+- With daily selected, compare any configured external references using the console validator. Separately compare a historical browser snapshot under full access and unchanged defaults. Treat observed timings as measurements for that environment, not performance guarantees.
 - Switch to weekly and monthly. Verify partial periods and a single-period selection, matrix counts and strategies, then confirm unchanged inventory and allocation quantities. Compare **By item** totals with purchases per item and UOM. Trace a donor across several requests and a destination across several sources.
 - Check dark and light themes at widths of 360, 768 and 1440 pixels. Confirm no page-level horizontal scrollbar, sticky headers, key columns, item links, tooltips, visible column export and full-screen exit.
 - Repeat the restricted-user checks above, including a user without receipt price access. Check a stale refresh or export cannot repopulate cleared results. The console validator checks the underlying engine. It does not exercise Desk user permissions, price visibility or visual presentation.

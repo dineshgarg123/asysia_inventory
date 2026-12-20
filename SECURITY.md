@@ -14,15 +14,13 @@ Only Administrator or a System Manager can validate settings changes. Stock user
 
 ## Read-only checks on the existing development site
 
-Run inside the existing Frappe container after deploying the updated code. No schema patch is required for Phase 4B. Ensure the running workers have loaded the updated modules and hard-refresh Desk.
+Run inside a compatible Frappe container after deploying the updated code. No schema patch is required for these diagnostics. Ensure the running workers have loaded the updated modules and hard-refresh Desk.
 
 ```bash
-cd /workspace/development/frappe-work/frappe-bench
-bench --site development.localhost execute asysia_inventory.services.compatibility.check_site
-bench --site development.localhost execute asysia_inventory.tests.security_check.guest --kwargs '{"company":"ASYSIA Demo Manufacturing"}'
-bench --site development.localhost execute asysia_inventory.tests.validate_demo.run
-bench --site development.localhost execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"ASYSIA Demo Manufacturing","days":181}'
-bench --site development.localhost execute asysia_inventory.tests.site_check.procurement --kwargs '{"company":"ASYSIA Demo Manufacturing","start":"2026-06-01","end":"2026-11-28"}'
+bench --site "$SITE" execute asysia_inventory.services.compatibility.check_site
+bench --site "$SITE" execute asysia_inventory.tests.security_check.guest --kwargs '{"company":"Your Company"}'
+bench --site "$SITE" execute asysia_inventory.tests.site_check.verify --kwargs '{"company":"Your Company","days":181}'
+bench --site "$SITE" execute asysia_inventory.tests.site_check.procurement --kwargs '{"company":"Your Company","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}'
 ```
 
 The Guest check verifies the framework whitelist gate and calls the dashboard directly as Guest with and without export. The Bench checks run in a dedicated Administrator process, switch only its in-memory identity and restore it in a finally block. They do not test HTTP transport, cookies, CSRF, browser caching or proxy behavior.
@@ -33,9 +31,9 @@ For the automated disposable v15/v16 test, use the [Docker acceptance instructio
 
 Use an existing disposable test site only. Never prepare these records or change permissions on the demonstration or production site. The following is a fixture specification for an authorized test administrator. The diagnostic only reads existing records. No accounts, permissions, documents or settings are provisioned by this app.
 
-1. Use two companies named ASYSIA QA and ASYSIA Other. Use ordinary non-group, eligible warehouses QA Visible - AQ and QA Hidden - AQ belonging to the first company. Use stock items QA-ITEM and QA-PRIVATE. On v16 use the QA company’s generated default Stores warehouse as the visible location, because the all-DocType Warehouse permission also filters the Company record. Supply actual warehouse names to the command, including that default in place of QA Visible - AQ.
-2. Keep positive Bins for QA-PRIVATE at the visible warehouse and QA-ITEM at the hidden warehouse, with distinct sentinel balances. The latter should be a potential donor. Keep the second company's inventory distinct. Give the two scoped users access to precisely the visible warehouse and QA-ITEM in ASYSIA QA. Verify the hidden records are visible to the test administrator.
-3. For QA-ITEM set a safety stock of 10 whole stock units. Start with no inventory at the visible warehouse. Use a submitted non-return Purchase Receipt in the test window for three packs at a company-currency base net rate of 20 per pack, conversion factor two, accepted into the visible warehouse. Confirm six stock units and no other price evidence, intervening issues, incoming purchase supply or adjustments. The visible receipt must be separate from hidden warehouse transactions.
+1. Use two companies, Company A and Company B. Use ordinary non-group, eligible warehouses Warehouse Visible and Warehouse Hidden belonging to Company A. Use stock items ITEM-A and ITEM-B. On v16 use Company A's generated default Stores warehouse as the visible location, because the all-DocType Warehouse permission also filters the Company record. Supply actual warehouse names to the command, including that default in place of Warehouse Visible.
+2. Keep positive Bins for ITEM-B at the visible warehouse and ITEM-A at the hidden warehouse, with distinct sentinel balances. The latter should be a potential donor. Keep Company B's inventory distinct. Give the two scoped users access to precisely the visible warehouse and ITEM-A in Company A. Verify the hidden records are visible to the test administrator.
+3. For ITEM-A set a safety stock of 10 whole stock units. Start with no inventory at the visible warehouse. Use a submitted non-return Purchase Receipt in the test window for three packs at a company-currency base net rate of 20 per pack, conversion factor two, accepted into the visible warehouse. Confirm six stock units and no other price evidence, intervening issues, incoming purchase supply or adjustments. The visible receipt must be separate from hidden warehouse transactions.
 4. Use a submitted Sales Order and its actual submitted Stock Reservation Entry for two of those units. Confirm Bin reserved stock is two, the matching sales commitment overlaps it and outstanding usage is zero. No delivery, transfer or consumption has occurred. The expected protected amount is two, available four, residual requirement six and estimated purchase cost 60. The fixture has no eligible visible donors.
 5. Use three distinct enabled Desk user IDs. The outsider has no dashboard role. The reader and buyer have the required stock role, Page access, visible item group, UOM, ledger, Bin and reservation evidence. Only the buyer may read purchase prices and export Stock Ledger Entries. Neither can write ASYSIA Inventory Settings. Verify effective role grants, shares and user permissions rather than relying on role names. Use canonical User IDs on versions where they differ from email.
 6. Start the window on the receipt posting date, within 366 days through the site's current day. Execute the following on the isolated site. The example uses a same-day receipt and the container's calendar date. Substitute the site's posting date if different.
@@ -43,7 +41,7 @@ Use an existing disposable test site only. Never prepare these records or change
 ```bash
 START=$(date +%F)
 bench --site security.localhost execute asysia_inventory.services.compatibility.check_site
-bench --site security.localhost execute asysia_inventory.tests.security_check.isolated --kwargs "{\"company\":\"ASYSIA QA\",\"warehouse\":\"QA Visible - AQ\",\"item\":\"QA-ITEM\",\"other_company\":\"ASYSIA Other\",\"hidden_warehouse\":\"QA Hidden - AQ\",\"hidden_item\":\"QA-PRIVATE\",\"outsider\":\"outsider@example.test\",\"reader\":\"reader@example.test\",\"buyer\":\"buyer@example.test\",\"start\":\"$START\"}"
+bench --site security.localhost execute asysia_inventory.tests.security_check.isolated --kwargs "{\"company\":\"Company A\",\"warehouse\":\"Warehouse Visible\",\"item\":\"ITEM-A\",\"other_company\":\"Company B\",\"hidden_warehouse\":\"Warehouse Hidden\",\"hidden_item\":\"ITEM-B\",\"outsider\":\"outsider@example.test\",\"reader\":\"reader@example.test\",\"buyer\":\"buyer@example.test\",\"start\":\"$START\"}"
 ```
 
 A successful run reports denied Guest access and PASS for isolation, pricing, reservations and settings. The check fails if evidence is missing or the control account cannot see the expected positive result. Investigate fixture setup before treating a failure as an application defect.
