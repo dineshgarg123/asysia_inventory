@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mariadb:${DB_VERSION:?}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${QA_ROOT:?}
+      MARIADB_ROOT_HOST: "%"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  acceptance:
+    build:
+      context: ../..
+      dockerfile: ci/docker/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:?}
+        NODE_VERSION: ${NODE_VERSION:?}
+        FRAPPE_REF: ${FRAPPE_REF:?}
+        ERP_REF: ${ERP_REF:?}
+    environment:
+      QA_ROOT: ${QA_ROOT:?}
+      ASYSIA_ISOLATED: "fresh-install"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+networks:
+  default:
+    internal: true

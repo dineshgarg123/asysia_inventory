@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">ASYSIA inventory analysis</title>
+  <rect width="512" height="512" rx="112" fill="#064e50"/>
+  <path fill="#79e3cd" d="M256 68 420 158 256 248 92 158Z"/>
+  <path fill="#12998c" d="M92 178 246 263V444L92 358Z"/>
+  <path fill="#08716e" d="M266 263 420 178V358L266 444Z"/>
+  <path fill="#064e50" d="m156 123 22-12 165 90-22 12z"/>
+  <path fill="#f3fffb" d="m119 274 25 14v73l-25-14zm41-14 25 14v110l-25-14zm41-12 25 14v145l-25-14z"/>
+  <path d="m290 371 91-115m-47 24 47-24v53" fill="none" stroke="#f3fffb" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

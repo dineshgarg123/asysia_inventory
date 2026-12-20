@@ -1,0 +1,153 @@
+{
+ "module": "ASYSIA Advanced Inventory Analysis",
+ "name": "ASYSIA Inventory Settings",
+ "doctype": "DocType",
+ "field_order": [
+  "classification",
+  "abc_a",
+  "abc_b",
+  "xyz_column",
+  "xyz_x",
+  "xyz_y",
+  "policy_section",
+  "slow_days",
+  "idle_days",
+  "target_days",
+  "risk_column",
+  "review_days",
+  "critical_days",
+  "high_days",
+  "scope",
+  "limit_sources",
+  "limit_destinations",
+  "warehouse_rules"
+ ],
+ "fields": [
+  {
+   "fieldname": "classification",
+   "label": "Classification",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "abc_a",
+   "label": "ABC class A cutoff",
+   "fieldtype": "Percent",
+   "default": "80",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "abc_b",
+   "label": "ABC class B cutoff",
+   "fieldtype": "Percent",
+   "default": "95",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "xyz_column",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "xyz_x",
+   "label": "XYZ class X maximum CV",
+   "fieldtype": "Float",
+   "default": "0.5",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "xyz_y",
+   "label": "XYZ class Y maximum CV",
+   "fieldtype": "Float",
+   "default": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "policy_section",
+   "label": "Inventory planning",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "slow_days",
+   "label": "Slow-moving after (days)",
+   "fieldtype": "Int",
+   "default": "30",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "idle_days",
+   "label": "Nonmoving after (days)",
+   "fieldtype": "Int",
+   "default": "90",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "target_days",
+   "label": "Target coverage (days)",
+   "fieldtype": "Int",
+   "default": "60",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "risk_column",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "review_days",
+   "label": "Planning horizon (days)",
+   "fieldtype": "Int",
+   "default": "1",
+   "non_negative": 1,
+   "description": "Planning protects at least the item lead time."
+  },
+  {
+   "fieldname": "critical_days",
+   "label": "Critical stockout within (days)",
+   "fieldtype": "Int",
+   "default": "0",
+   "non_negative": 1,
+   "description": "Extends the critical alert window beyond the planning horizon if larger."
+  },
+  {
+   "fieldname": "high_days",
+   "label": "High risk within (days)",
+   "fieldtype": "Int",
+   "default": "0",
+   "non_negative": 1,
+   "description": "Early warning window. Set both alerts to zero for lead-time and safety-stock rules alone."
+  },
+  {
+   "fieldname": "scope",
+   "label": "Warehouse eligibility",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "limit_sources",
+   "label": "Only allow listed sources",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "limit_destinations",
+   "label": "Only allow listed destinations",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "warehouse_rules",
+   "label": "Warehouse rules",
+   "fieldtype": "Table",
+   "options": "ASYSIA Warehouse Rule",
+   "description": "Restrictions take precedence. Destinations also control purchase suggestions. WIP, disabled and rejected locations remain protected."
+  }
+ ],
+ "engine": "InnoDB",
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ]
+}

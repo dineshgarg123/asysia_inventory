@@ -1,0 +1,19 @@
+{
+ "module": "ASYSIA Advanced Inventory Analysis",
+ "doctype": "Page",
+ "title": "ASYSIA Advanced Inventory Analysis",
+ "standard": "Yes",
+ "name": "asysia-inventory",
+ "page_name": "asysia-inventory",
+ "roles": [
+  {
+   "role": "Stock User"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+# Frappe's query-builder dependency, used only by the SQLite adapter in unit tests.
+PyPika==0.48.9

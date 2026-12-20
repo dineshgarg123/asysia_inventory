@@ -1,0 +1,50 @@
+{
+ "module": "ASYSIA Advanced Inventory Analysis",
+ "name": "ASYSIA Warehouse Rule",
+ "doctype": "DocType",
+ "field_order": [
+  "warehouse",
+  "source_allowed",
+  "destination_allowed",
+  "restricted"
+ ],
+ "fields": [
+  {
+   "fieldname": "warehouse",
+   "label": "Warehouse",
+   "fieldtype": "Link",
+   "options": "Warehouse",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "source_allowed",
+   "label": "Source",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "columns": 2,
+   "default": "1"
+  },
+  {
+   "fieldname": "destination_allowed",
+   "label": "Destination",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "columns": 2,
+   "default": "1"
+  },
+  {
+   "fieldname": "restricted",
+   "label": "Restricted",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "columns": 2,
+   "default": "0"
+  }
+ ],
+ "engine": "InnoDB",
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": []
+}

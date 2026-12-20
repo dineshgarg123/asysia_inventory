@@ -1,0 +1,106 @@
+name: Application checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asysia-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: '3.11', node: 22}
+          - {python: '3.12', node: 22}
+          - {python: '3.14', node: 24}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Python and Desk regression
+        run: |
+          python -m pip install -r ci/test-requirements.txt
+          python -B -m unittest discover -v
+          python -B ci/test_release.py -v
+          node --check asysia_inventory/asysia_advanced_inventory_analysis/page/asysia_inventory/asysia_inventory.js
+          node asysia_inventory/tests/dashboard.test.cjs
+      - name: Repository hygiene and lint
+        run: |
+          python -B ci/audit.py
+          python -m pip install ruff==0.14.10
+          ruff check asysia_inventory ci
+          bash -n ci/acceptance.sh
+          bash -n ci/docker/entry.sh
+      - name: Validate distribution contents
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -B ci/check_wheel.py
+  erpnext:
+    needs: regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        major: [15, 16]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate isolation and install with ERPNext
+        run: |
+          bash ci/acceptance.sh ${{ matrix.major }} --check
+          bash ci/acceptance.sh ${{ matrix.major }}
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned scanners
+        run: python -m pip install semgrep==1.190.0 pip-audit==2.10.1
+      - name: Fetch pinned Frappe Semgrep rules
+        run: |
+          git init "$RUNNER_TEMP/frappe-semgrep-rules"
+          git -C "$RUNNER_TEMP/frappe-semgrep-rules" remote add origin https://github.com/frappe/semgrep-rules.git
+          git -C "$RUNNER_TEMP/frappe-semgrep-rules" fetch --depth 1 origin 81a6e3d47a328249e8ddf04c586e493dd5553002
+          git -C "$RUNNER_TEMP/frappe-semgrep-rules" checkout --detach FETCH_HEAD
+      - name: Frappe Semgrep
+        run: semgrep scan --metrics=off --config "$RUNNER_TEMP/frappe-semgrep-rules/rules" .
+      - name: Secret scan
+        run: |
+          version=8.30.1
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+          curl --fail --silent --show-error --location "$base/$archive" --output "$RUNNER_TEMP/$archive"
+          curl --fail --silent --show-error --location "$base/gitleaks_${version}_checksums.txt" --output "$RUNNER_TEMP/checksums.txt"
+          expected="$(awk -v file="$archive" '$2 == file { print $1 }' "$RUNNER_TEMP/checksums.txt")"
+          actual="$(sha256sum "$RUNNER_TEMP/$archive" | awk '{ print $1 }')"
+          test -n "$expected" && test "$expected" = "$actual"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir --redact .
+      - name: Python dependency audit
+        run: |
+          python -m pip install -r ci/test-requirements.txt
+          python -m pip_audit .
+          python -m pip_audit -r ci/test-requirements.txt
