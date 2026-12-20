@@ -1,2 +1,3 @@
-# Frappe's query-builder dependency, used only by the SQLite adapter in unit tests.
-PyPika==0.48.9
+# PyPika query-builder used by the SQLite adapter in unit tests.
+# 0.48.9's source build references ast.Str, removed in Python 3.14.
+PyPika==0.51.1

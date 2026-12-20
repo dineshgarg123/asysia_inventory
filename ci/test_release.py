@@ -141,6 +141,10 @@ class ReleaseTests(unittest.TestCase):
 		self.assertFalse(list(ISSUES("source", b"contact@asysiallc.com")))
 		self.assertTrue(list(ISSUES("source", b"person" + b"@" + b"asysiallc.com")))
 
+	def test_pypika_test_dependency_uses_python_314_wheel(self):
+		requirements = (ROOT / "ci/test-requirements.txt").read_text().splitlines()
+		self.assertIn("PyPika==0.51.1", requirements)
+
 	def test_ci_isolation(self):
 		compose = (ROOT / "ci/docker/compose.yaml").read_text()
 		self.assertIn("internal: true", compose)
